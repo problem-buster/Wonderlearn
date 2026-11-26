@@ -1,0 +1,677 @@
+<title>Wonderlearn Maths Lab</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Baloo+2:wght@600;700;800&family=Nunito:wght@400;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap">
+<style>
+/* Layout: graph-paper lab notebook. Sticky tab bar, each topic = big interactive canvas + side panel, practice card underneath. */
+:root{
+  --paper:#F4F7FC; --grid:rgba(47,107,255,.07); --card:#FFFFFF; --ink:#14213D; --muted:#56637C; --line:#D9E1EE;
+  --blue:#2F6BFF; --orange:#FF7A1A; --mint:#0FA97A; --rose:#E23D68; --sun:#F5B400;
+  --road:#DFE5F0; --lane:#FFFFFF; --soft:#EAF0FB; --shadeBase:46;
+  --f-display:"Baloo 2","Trebuchet MS",system-ui,sans-serif;
+  --f-body:"Nunito",system-ui,-apple-system,"Segoe UI",sans-serif;
+  --f-mono:"JetBrains Mono",ui-monospace,"SFMono-Regular",Menlo,monospace;
+}
+@media (prefers-color-scheme: dark){:root:not([data-theme="light"]){
+  --paper:#0D1426; --grid:rgba(110,151,255,.07); --card:#151F38; --ink:#E9EEF9; --muted:#9BA8C3; --line:#2A3654;
+  --blue:#6E97FF; --orange:#FF8F42; --mint:#33D3A2; --rose:#FF6F92; --sun:#FFD15C;
+  --road:#1E2944; --lane:#4A5B82; --soft:#1B2745; --shadeBase:40; color-scheme:dark }}
+:root[data-theme="dark"]{
+  --paper:#0D1426; --grid:rgba(110,151,255,.07); --card:#151F38; --ink:#E9EEF9; --muted:#9BA8C3; --line:#2A3654;
+  --blue:#6E97FF; --orange:#FF8F42; --mint:#33D3A2; --rose:#FF6F92; --sun:#FFD15C;
+  --road:#1E2944; --lane:#4A5B82; --soft:#1B2745; --shadeBase:40; color-scheme:dark }
+
+*{box-sizing:border-box}
+body{background:var(--paper);color:var(--ink);font-family:var(--f-body);font-size:16px;line-height:1.55;
+  background-image:linear-gradient(var(--grid) 1px,transparent 1px),linear-gradient(90deg,var(--grid) 1px,transparent 1px);
+  background-size:24px 24px;}
+body::before{content:"";position:fixed;inset:0 0 auto;height:env(safe-area-inset-top,0px);z-index:10;background:var(--card)}
+.wrap{max-width:1180px;margin:0 auto;padding-left:max(16px,env(safe-area-inset-left,0px));padding-right:max(16px,env(safe-area-inset-right,0px))}
+header.top{position:sticky;top:env(safe-area-inset-top,0px);z-index:5;background:var(--card);border-bottom:1px solid var(--line)}
+header.top .wrap{display:flex;align-items:center;gap:16px;flex-wrap:wrap;padding-block:10px}
+.brand{font-family:var(--f-display);font-weight:800;font-size:1.5rem;letter-spacing:-.01em;display:flex;align-items:center;gap:8px}
+.brand i{font-style:normal;color:var(--orange)}
+.brand svg{width:30px;height:30px}
+nav.tabs{display:flex;gap:6px;overflow-x:auto;flex:1;min-width:0}
+nav.tabs a{font-family:var(--f-display);font-weight:700;font-size:1.05rem;text-decoration:none;color:var(--muted);
+  padding:6px 14px;border-radius:999px;white-space:nowrap;border:2px solid transparent}
+nav.tabs a:hover{color:var(--ink);background:var(--soft)}
+nav.tabs a[aria-current="page"]{color:var(--ink);border-color:var(--ink);background:var(--card)}
+.stars{font-family:var(--f-mono);font-weight:700;font-size:.9rem;background:var(--soft);padding:6px 12px;border-radius:999px;white-space:nowrap}
+.stars b{color:var(--sun)}
+
+main{padding-block:24px 56px}
+.intro{display:flex;justify-content:space-between;gap:16px;align-items:flex-end;flex-wrap:wrap;margin-bottom:18px}
+.intro h1{font-family:var(--f-display);font-weight:800;font-size:clamp(1.8rem,4vw,2.6rem);line-height:1.1;margin:0;text-wrap:balance}
+.intro p{margin:.3rem 0 0;color:var(--muted);max-width:62ch}
+.kicker{font-family:var(--f-mono);font-size:.75rem;letter-spacing:.12em;text-transform:uppercase;color:var(--orange);font-weight:700}
+
+.lab{display:grid;grid-template-columns:minmax(0,1.65fr) minmax(0,1fr);gap:18px;align-items:start}
+@media (max-width:880px){.lab{grid-template-columns:minmax(0,1fr)}}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:14px;padding:18px;min-width:0}
+.panel h2,.panel h3{font-family:var(--f-display);font-weight:700;margin:0 0 6px;line-height:1.2}
+.panel h2{font-size:1.3rem}.panel h3{font-size:1.1rem}
+.stack{display:flex;flex-direction:column;gap:16px;min-width:0}
+.muted{color:var(--muted)}
+.small{font-size:.88rem}
+canvas{display:block;width:100%;max-width:100%;touch-action:none}
+.mono{font-family:var(--f-mono)}
+
+.ctrl{display:grid;grid-template-columns:auto minmax(0,1fr) auto;gap:6px 12px;align-items:center}
+.ctrl label{font-weight:700;font-size:.92rem}
+.ctrl output{font-family:var(--f-mono);font-weight:700;font-size:.9rem;min-width:7ch;text-align:right}
+input[type=range]{width:100%;accent-color:var(--blue)}
+.btns{display:flex;gap:8px;flex-wrap:wrap}
+button{font:inherit;font-weight:800;cursor:pointer;border-radius:10px;border:2px solid var(--ink);background:var(--card);color:var(--ink);padding:7px 14px}
+button:hover{background:var(--soft)}
+button.primary{background:var(--ink);color:var(--card)}
+button.primary:hover{opacity:.9}
+button:focus-visible,a:focus-visible,input:focus-visible{outline:3px solid var(--orange);outline-offset:2px}
+.chips{display:flex;flex-wrap:wrap;gap:6px}
+.chip{font-size:.9rem;padding:5px 12px;border-radius:999px;border:2px solid var(--line);font-weight:700}
+.chip[aria-pressed="true"]{border-color:var(--ink);background:var(--ink);color:var(--card)}
+.toggle{display:inline-flex;align-items:center;gap:6px;font-weight:700;font-size:.92rem;cursor:pointer}
+.toggle input{accent-color:var(--orange);width:18px;height:18px}
+
+.readout{width:100%;border-collapse:collapse;font-size:.92rem}
+.readout th,.readout td{padding:6px 8px;border-bottom:1px solid var(--line);text-align:left}
+.readout td.n{text-align:right;font-family:var(--f-mono);font-variant-numeric:tabular-nums}
+.readout th{font-size:.75rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted)}
+.dot{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:6px;vertical-align:middle}
+.callout{background:var(--soft);border-radius:10px;padding:10px 12px;font-size:.95rem}
+.callout b{font-family:var(--f-mono)}
+
+.tri{display:grid;grid-template-columns:150px minmax(0,1fr);gap:14px;align-items:center}
+.tri svg{width:150px;height:auto}
+.tri text{font-family:var(--f-display);font-weight:800;cursor:pointer}
+.tri .big{font-size:1.5rem;font-family:var(--f-mono);font-weight:700;color:var(--blue)}
+@media (max-width:420px){.tri{grid-template-columns:minmax(0,1fr)}}
+
+.conv{display:flex;gap:8px;align-items:center;flex-wrap:wrap}
+.conv input{width:6.5em;font:inherit;font-family:var(--f-mono);padding:6px 8px;border-radius:8px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+
+/* fractions */
+.fpick{display:flex;gap:20px;flex-wrap:wrap;align-items:center}
+.fbox{display:flex;align-items:center;gap:8px}
+.fbox .lab2{font-weight:800;font-size:.8rem;color:var(--muted);text-transform:uppercase;letter-spacing:.08em;writing-mode:vertical-rl;transform:rotate(180deg)}
+.fstack{display:flex;flex-direction:column;align-items:center;gap:2px}
+.fstack .row{display:flex;align-items:center;gap:4px}
+.fstack .num{font-family:var(--f-mono);font-weight:700;font-size:1.5rem;min-width:2ch;text-align:center}
+.fstack hr{width:100%;border:0;border-top:3px solid var(--ink);margin:2px 0}
+.step{width:30px;height:30px;padding:0;border-radius:8px;font-size:1rem;line-height:1}
+.fr{display:inline-flex;flex-direction:column;align-items:center;vertical-align:middle;font-family:var(--f-mono);font-weight:700;line-height:1.05;margin:0 2px}
+.fr>span:first-child{border-bottom:2px solid currentColor;padding:0 3px}
+.fviz svg{width:100%;height:auto;display:block}
+.fviz text{font-family:var(--f-mono);font-weight:700;fill:var(--ink)}
+.steps{margin:0;padding-left:1.2em}
+.steps li{margin:.3em 0}
+
+/* shapes */
+.stage{position:relative}
+.stage .hud{position:absolute;left:10px;top:10px;display:flex;gap:6px;flex-wrap:wrap;pointer-events:none}
+.badge{font-family:var(--f-mono);font-weight:700;font-size:.8rem;background:var(--card);border:1px solid var(--line);border-radius:8px;padding:3px 8px}
+.counts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:8px}
+.count{background:var(--soft);border-radius:10px;padding:8px;text-align:center}
+.count b{display:block;font-family:var(--f-mono);font-size:1.7rem;line-height:1.1}
+.count span{font-size:.78rem;text-transform:uppercase;letter-spacing:.08em;color:var(--muted);font-weight:800}
+.euler{font-family:var(--f-mono);font-weight:700;font-size:1.05rem;text-align:center;padding:8px;border-radius:10px;border:2px dashed var(--mint)}
+.net svg{width:100%;height:auto;max-height:300px;display:block}
+
+/* quiz */
+.quiz{margin-top:18px}
+.quiz .qhead{display:flex;justify-content:space-between;align-items:center;gap:10px;flex-wrap:wrap}
+.quiz .qtext{font-size:1.15rem;font-weight:700;margin:12px 0}
+.quiz .ans{display:flex;gap:8px;flex-wrap:wrap;align-items:center}
+.quiz input.qin{font:inherit;font-family:var(--f-mono);font-size:1.1rem;width:9em;padding:7px 10px;border-radius:10px;border:2px solid var(--line);background:var(--card);color:var(--ink)}
+.quiz .fb{margin-top:12px;border-radius:10px;padding:10px 12px;display:none}
+.quiz .fb.ok{display:block;background:color-mix(in srgb,var(--mint) 16%,transparent);border:2px solid var(--mint)}
+.quiz .fb.no{display:block;background:color-mix(in srgb,var(--rose) 13%,transparent);border:2px solid var(--rose)}
+.quiz .fb.hint{display:block;background:var(--soft);border:2px dashed var(--line)}
+.quiz .mc{min-width:4em}
+.quiz .mc.sel{background:var(--ink);color:var(--card)}
+.qtype{font-family:var(--f-mono);font-size:.75rem;text-transform:uppercase;letter-spacing:.1em;color:var(--muted)}
+footer{color:var(--muted);font-size:.85rem;padding-block:0 32px}
+@media (prefers-reduced-motion:reduce){*{scroll-behavior:auto!important}}
+</style>
+
+<header class="top"><div class="wrap">
+  <div class="brand"><svg viewBox="0 0 32 32" aria-hidden="true"><path d="M16 3 28 10v12L16 29 4 22V10z" fill="var(--orange)"/><path d="M16 3v13l12-6M16 16 4 10M16 16v13" stroke="var(--card)" stroke-width="2" fill="none"/></svg>Wonder<i>learn</i></div>
+  <nav class="tabs" aria-label="Topics">
+    <a href="#speed" data-tab="speed">Speed &amp; Distance</a>
+    <a href="#fractions" data-tab="fractions">Fractions</a>
+    <a href="#shapes" data-tab="shapes">3D Shapes</a>
+  </nav>
+  <div class="stars" title="Practice questions answered correctly"><b>★</b> <span id="starCount">0</span> correct</div>
+</div></header>
+
+<main class="wrap">
+
+<!-- ================= SPEED ================= -->
+<section id="sec-speed" data-sec="speed">
+  <div class="intro"><div>
+    <div class="kicker">Topic 1 · Speed, distance &amp; time</div>
+    <h1>Race a car against a bike and watch the maths happen</h1>
+    <p>Set the speeds, press <b>Start race</b>, then drag the time slider to freeze any moment. The graph shows why a faster vehicle draws a steeper line.</p>
+  </div></div>
+  <div class="lab">
+    <div class="stack">
+      <div class="panel">
+        <canvas id="trackCv" style="aspect-ratio:16/6" aria-label="Race track with car and bike"></canvas>
+        <div class="ctrl" style="margin-top:12px">
+          <label for="timeR">Time</label><input id="timeR" type="range" min="0" max="400" value="0"><output id="timeO">0 h 0 min</output>
+        </div>
+        <div class="btns" style="margin-top:10px">
+          <button class="primary" id="goBtn">Start race</button><button id="resetBtn">Reset</button>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Distance–time graph</h3>
+        <p class="muted small" style="margin:0 0 8px">Time runs left to right, distance goes up. Speed = how steep the line is.</p>
+        <canvas id="graphCv" style="aspect-ratio:16/8" aria-label="Distance time graph"></canvas>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="panel stack" style="gap:12px">
+        <h2>Set up the race</h2>
+        <div class="ctrl">
+          <label for="carR"><span class="dot" style="background:var(--blue)"></span>Car</label><input id="carR" type="range" min="20" max="120" step="5" value="60"><output id="carO">60 km/h</output>
+          <label for="bikeR"><span class="dot" style="background:var(--orange)"></span>Bike</label><input id="bikeR" type="range" min="10" max="60" step="5" value="30"><output id="bikeO">30 km/h</output>
+          <label for="distR">Track</label><input id="distR" type="range" min="60" max="240" step="30" value="120"><output id="distO">120 km</output>
+        </div>
+        <table class="readout">
+          <thead><tr><th></th><th>Covered</th><th>Finish time</th></tr></thead>
+          <tbody>
+            <tr><td><span class="dot" style="background:var(--blue)"></span>Car</td><td class="n" id="carCov">0 km</td><td class="n" id="carFin"></td></tr>
+            <tr><td><span class="dot" style="background:var(--orange)"></span>Bike</td><td class="n" id="bikeCov">0 km</td><td class="n" id="bikeFin"></td></tr>
+          </tbody>
+        </table>
+        <div class="callout" id="speedNote"></div>
+      </div>
+      <div class="panel">
+        <h3>The magic triangle</h3>
+        <div class="tri">
+          <svg viewBox="0 0 150 130" role="group" aria-label="Formula triangle: tap a letter">
+            <path d="M75 6 144 124H6z" fill="var(--soft)" stroke="var(--ink)" stroke-width="3" stroke-linejoin="round"/>
+            <line x1="38" y1="70" x2="112" y2="70" stroke="var(--ink)" stroke-width="3"/>
+            <line x1="75" y1="70" x2="75" y2="124" stroke="var(--ink)" stroke-width="3"/>
+            <text x="75" y="56" text-anchor="middle" font-size="30" data-tri="D" tabindex="0" style="fill:var(--ink)">D</text>
+            <text x="49" y="110" text-anchor="middle" font-size="30" data-tri="S" tabindex="0" style="fill:var(--blue)">S</text>
+            <text x="101" y="110" text-anchor="middle" font-size="30" data-tri="T" tabindex="0" style="fill:var(--orange)">T</text>
+          </svg>
+          <div><p class="small muted" style="margin:0 0 6px">Tap the letter you want to find. Cover it with your finger: what is left is the formula.</p>
+            <div class="big" id="triF">D = S × T</div>
+            <p class="small" id="triWhy" style="margin:.4em 0 0">Distance = Speed × Time</p></div>
+        </div>
+      </div>
+      <div class="panel">
+        <h3>Unit changer</h3>
+        <p class="small muted" style="margin:0 0 8px">1 km/h = 1000 m ÷ 3600 s, so multiply by <b class="mono">5/18</b> to get m/s.</p>
+        <div class="conv"><input id="kmh" type="number" value="72" aria-label="km per hour"><span class="mono">km/h =</span><input id="ms" type="number" value="20" aria-label="metres per second"><span class="mono">m/s</span></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel quiz" id="quiz-speed"></div>
+</section>
+
+<!-- ================= FRACTIONS ================= -->
+<section id="sec-fractions" data-sec="fractions" hidden>
+  <div class="intro"><div>
+    <div class="kicker">Topic 2 · Fractions</div>
+    <h1>See fractions as pieces you can cut, compare and join</h1>
+    <p>Change the top and bottom numbers with the buttons. Every bar is the same whole, so you can compare lengths with your eyes before you do the sums.</p>
+  </div></div>
+  <div class="lab">
+    <div class="panel stack">
+      <div class="chips" role="group" aria-label="Fraction mode">
+        <button class="chip" data-fmode="compare" aria-pressed="true">Compare</button>
+        <button class="chip" data-fmode="add" aria-pressed="false">Add</button>
+        <button class="chip" data-fmode="equiv" aria-pressed="false">Equivalent</button>
+        <button class="chip" data-fmode="of" aria-pressed="false">Fraction of a number</button>
+      </div>
+      <div class="fviz" id="fracViz"></div>
+    </div>
+    <div class="stack">
+      <div class="panel stack" style="gap:12px">
+        <h2>Pick your fractions</h2>
+        <div class="fpick" id="fpick"></div>
+        <div id="fextra"></div>
+      </div>
+      <div class="panel">
+        <h3 id="fexTitle">How it works</h3>
+        <div id="fracExplain"></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel quiz" id="quiz-fractions"></div>
+</section>
+
+<!-- ================= SHAPES ================= -->
+<section id="sec-shapes" data-sec="shapes" hidden>
+  <div class="intro"><div>
+    <div class="kicker">Topic 3 · Visualising solid shapes</div>
+    <h1>Spin a solid, count its parts, then unfold it flat</h1>
+    <p>Drag the shape to turn it. Use <b>See-through</b> to spot hidden edges and corners, and the view buttons to see what it looks like from the front, side and top.</p>
+  </div></div>
+  <div class="lab">
+    <div class="stack">
+      <div class="panel">
+        <div class="chips" id="shapeChips" role="group" aria-label="Choose a shape"></div>
+        <div class="stage" style="margin-top:12px">
+          <canvas id="shapeCv" style="aspect-ratio:4/3;cursor:grab" aria-label="Rotatable 3D shape. Drag to turn."></canvas>
+          <div class="hud"><span class="badge" id="viewBadge">3D view</span></div>
+        </div>
+        <div class="btns" style="margin-top:10px;align-items:center">
+          <button data-view="iso">3D</button><button data-view="front">Front</button><button data-view="side">Side</button><button data-view="top">Top</button>
+          <span style="flex:1"></span>
+          <label class="toggle"><input type="checkbox" id="tglSee"> See-through</label>
+          <label class="toggle"><input type="checkbox" id="tglVert" checked> Number corners</label>
+          <label class="toggle"><input type="checkbox" id="tglSpin" checked> Spin</label>
+        </div>
+      </div>
+    </div>
+    <div class="stack">
+      <div class="panel stack" style="gap:12px">
+        <div><h2 id="shapeName">Cube</h2><p class="small muted" id="shapeDesc" style="margin:0"></p></div>
+        <div class="counts">
+          <div class="count"><b id="cF" style="color:var(--blue)">6</b><span>Faces</span></div>
+          <div class="count"><b id="cV" style="color:var(--orange)">8</b><span>Vertices</span></div>
+          <div class="count"><b id="cE" style="color:var(--mint)">12</b><span>Edges</span></div>
+        </div>
+        <div class="euler" id="eulerBox"></div>
+        <p class="small muted" id="eulerNote" style="margin:0"></p>
+      </div>
+      <div class="panel net">
+        <h3>Its net (unfolded)</h3>
+        <p class="small muted" style="margin:0 0 8px" id="netNote">Cut along some edges and lay it flat. Fold it back up and you get the solid.</p>
+        <div id="netBox"></div>
+      </div>
+    </div>
+  </div>
+  <div class="panel quiz" id="quiz-shapes"></div>
+</section>
+</main>
+<footer class="wrap">Built for Class 8 maths practice (CBSE / KS3 level). Your score stays on this device only.</footer>
+
+<script>
+(function(){
+"use strict";
+const $=(s,r=document)=>r.querySelector(s), $$=(s,r=document)=>[...r.querySelectorAll(s)];
+const tok=n=>getComputedStyle(document.documentElement).getPropertyValue(n).trim();
+const rnd=(a,b)=>a+Math.floor(Math.random()*(b-a+1));
+const pick=a=>a[Math.floor(Math.random()*a.length)];
+const gcd=(a,b)=>{a=Math.abs(a);b=Math.abs(b);while(b){[a,b]=[b,a%b]}return a||1};
+const lcm=(a,b)=>a/gcd(a,b)*b;
+const simp=(n,d)=>{const g=gcd(n,d);return [n/g,d/g]};
+const frH=(n,d)=>d===1?`<span class="mono">${n}</span>`:`<span class="fr"><span>${n}</span><span>${d}</span></span>`;
+const round=(x,p=2)=>Math.round(x*10**p)/10**p;
+function setupCanvas(cv){const dpr=window.devicePixelRatio||1;const r=cv.getBoundingClientRect();
+  const w=Math.max(1,r.width),h=Math.max(1,r.height);cv.width=Math.round(w*dpr);cv.height=Math.round(h*dpr);
+  const ctx=cv.getContext('2d');ctx.setTransform(dpr,0,0,dpr,0,0);return {ctx,w,h};}
+function fmtH(t){let h=Math.floor(t+1e-9),m=Math.round((t-h)*60);if(m===60){h++;m=0}return `${h} h ${m} min`;}
+
+/* ---------- score ---------- */
+let scores={};try{scores=JSON.parse(localStorage.getItem('wl-scores')||'{}')||{}}catch(e){scores={}}
+function saveScores(){try{localStorage.setItem('wl-scores',JSON.stringify(scores))}catch(e){} updateStars();}
+function updateStars(){let s=0;for(const k in scores)s+=scores[k].right||0;$('#starCount').textContent=s;}
+updateStars();
+
+/* ---------- routing ---------- */
+const redrawers={};
+function route(){const id=(location.hash||'#speed').slice(1);const valid=['speed','fractions','shapes'].includes(id)?id:'speed';
+  $$('[data-sec]').forEach(s=>s.hidden=s.dataset.sec!==valid);
+  $$('[data-tab]').forEach(a=>{if(a.dataset.tab===valid)a.setAttribute('aria-current','page');else a.removeAttribute('aria-current')});
+  requestAnimationFrame(()=>redrawers[valid]&&redrawers[valid]());}
+window.addEventListener('hashchange',route);
+
+/* ================= SPEED ================= */
+const sp={car:60,bike:30,D:120,t:0,run:false,last:0};
+const tMax=()=>sp.D/Math.min(sp.car,sp.bike);
+function niceStep(max,target=6){const steps=[0.25,0.5,1,2,3,4,6,12];for(const s of steps)if(max/s<=target)return s;return 24;}
+function drawCar(ctx,x,y,col){ctx.save();ctx.translate(x,y);ctx.fillStyle=col;
+  ctx.beginPath();ctx.roundRect(-46,-12,46,14,4);ctx.fill();ctx.beginPath();ctx.roundRect(-36,-22,24,12,5);ctx.fill();
+  ctx.fillStyle=tok('--ink');[-36,-10].forEach(wx=>{ctx.beginPath();ctx.arc(wx,3,5,0,7);ctx.fill()});ctx.restore();}
+function drawBike(ctx,x,y,col){ctx.save();ctx.translate(x,y);ctx.strokeStyle=col;ctx.lineWidth=3;ctx.lineCap='round';
+  [-30,-6].forEach(wx=>{ctx.beginPath();ctx.arc(wx,0,7,0,7);ctx.stroke()});
+  ctx.beginPath();ctx.moveTo(-30,0);ctx.lineTo(-20,-10);ctx.lineTo(-8,-10);ctx.lineTo(-6,0);ctx.moveTo(-20,-10);ctx.lineTo(-18,0);ctx.lineTo(-30,0);
+  ctx.moveTo(-8,-10);ctx.lineTo(-10,-16);ctx.lineTo(-4,-17);ctx.stroke();
+  ctx.fillStyle=col;ctx.beginPath();ctx.arc(-17,-22,4,0,7);ctx.fill();ctx.restore();}
+function drawTrack(){const cv=$('#trackCv');const {ctx,w,h}=setupCanvas(cv);
+  const ink=tok('--ink'),muted=tok('--muted');ctx.clearRect(0,0,w,h);
+  const L=56,R=w-20,top=h*0.12,bot=h*0.78;
+  ctx.fillStyle=tok('--road');ctx.beginPath();ctx.roundRect(L-46,top,R-L+56,bot-top,10);ctx.fill();
+  ctx.strokeStyle=tok('--lane');ctx.lineWidth=2;ctx.setLineDash([12,10]);ctx.beginPath();ctx.moveTo(L-40,(top+bot)/2);ctx.lineTo(R,(top+bot)/2);ctx.stroke();ctx.setLineDash([]);
+  // finish flag
+  const sq=6;for(let yy=top;yy<bot;yy+=sq)for(let k=0;k<2;k++){ctx.fillStyle=((Math.round((yy-top)/sq)+k)%2)?ink:tok('--card');ctx.fillRect(R-2*sq+k*sq,yy,sq,Math.min(sq,bot-yy));}
+  // markers
+  ctx.font='700 12px '+tok('--f-mono');ctx.textAlign='center';
+  for(let k=0;k<=4;k++){const x=L+(R-L)*k/4;ctx.strokeStyle=muted;ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x,bot);ctx.lineTo(x,bot+6);ctx.stroke();
+    ctx.fillStyle=muted;ctx.fillText(`${round(sp.D*k/4,1)} km`,x,bot+20);}
+  const pos=s=>L+(R-L)*Math.min(s*sp.t,sp.D)/sp.D;
+  const y1=top+(bot-top)*0.36,y2=top+(bot-top)*0.86;
+  drawCar(ctx,pos(sp.car),y1,tok('--blue'));drawBike(ctx,pos(sp.bike),y2-6,tok('--orange'));
+  ctx.font='800 12px '+tok('--f-body');ctx.textAlign='left';ctx.fillStyle=ink;
+  ctx.fillText(`${sp.car} km/h`,L-44,top+14);ctx.fillText(`${sp.bike} km/h`,L-44,(top+bot)/2+14);
+  ctx.textAlign='center';ctx.font='800 13px '+tok('--f-body');ctx.fillText('START',L,h-4);ctx.fillText('FINISH',R-6,h-4);}
+function drawGraph(){const cv=$('#graphCv');const {ctx,w,h}=setupCanvas(cv);ctx.clearRect(0,0,w,h);
+  const ink=tok('--ink'),muted=tok('--muted'),line=tok('--line');const m={l:52,r:16,t:12,b:38};
+  const T=tMax(),st=niceStep(T),Tm=Math.ceil(T/st-1e-9)*st;const X=t=>m.l+(w-m.l-m.r)*t/Tm,Y=d=>h-m.b-(h-m.t-m.b)*d/sp.D;
+  ctx.font='600 11px '+tok('--f-mono');ctx.lineWidth=1;
+  for(let t=0;t<=Tm+1e-9;t+=st){ctx.strokeStyle=line;ctx.beginPath();ctx.moveTo(X(t),m.t);ctx.lineTo(X(t),h-m.b);ctx.stroke();ctx.fillStyle=muted;ctx.textAlign='center';ctx.fillText(round(t,2)+'h',X(t),h-m.b+16);}
+  for(let k=0;k<=4;k++){const d=sp.D*k/4;ctx.strokeStyle=line;ctx.beginPath();ctx.moveTo(m.l,Y(d));ctx.lineTo(w-m.r,Y(d));ctx.stroke();ctx.fillStyle=muted;ctx.textAlign='right';ctx.fillText(round(d,1),m.l-6,Y(d)+4);}
+  ctx.strokeStyle=ink;ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(m.l,m.t);ctx.lineTo(m.l,h-m.b);ctx.lineTo(w-m.r,h-m.b);ctx.stroke();
+  ctx.fillStyle=ink;ctx.font='800 12px '+tok('--f-body');ctx.textAlign='center';ctx.fillText('Time (hours)',(m.l+w-m.r)/2,h-4);
+  ctx.save();ctx.translate(13,(m.t+h-m.b)/2);ctx.rotate(-Math.PI/2);ctx.fillText('Distance (km)',0,0);ctx.restore();
+  [[sp.car,'--blue'],[sp.bike,'--orange']].forEach(([s,c])=>{const col=tok(c);const tEnd=Math.min(sp.t,sp.D/s);
+    ctx.strokeStyle=col;ctx.globalAlpha=.25;ctx.setLineDash([4,5]);ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(X(0),Y(0));ctx.lineTo(X(sp.D/s),Y(sp.D));ctx.stroke();
+    ctx.globalAlpha=1;ctx.setLineDash([]);ctx.lineWidth=3.5;ctx.beginPath();ctx.moveTo(X(0),Y(0));ctx.lineTo(X(tEnd),Y(s*tEnd));ctx.stroke();
+    ctx.fillStyle=col;ctx.beginPath();ctx.arc(X(tEnd),Y(s*tEnd),5,0,7);ctx.fill();});
+  if(sp.t>0){ctx.strokeStyle=muted;ctx.setLineDash([2,4]);ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(X(sp.t),m.t);ctx.lineTo(X(sp.t),h-m.b);ctx.stroke();ctx.setLineDash([]);}}
+function speedUI(){
+  $('#carO').textContent=sp.car+' km/h';$('#bikeO').textContent=sp.bike+' km/h';$('#distO').textContent=sp.D+' km';
+  const T=tMax();$('#timeR').max=Math.round(T*100);$('#timeR').value=Math.round(sp.t*100);$('#timeO').textContent=fmtH(sp.t);
+  const cov=s=>round(Math.min(s*sp.t,sp.D),1);
+  $('#carCov').textContent=cov(sp.car)+' km';$('#bikeCov').textContent=cov(sp.bike)+' km';
+  $('#carFin').textContent=fmtH(sp.D/sp.car);$('#bikeFin').textContent=fmtH(sp.D/sp.bike);
+  let note;
+  if(sp.t===0){note=`Time to finish = Distance ÷ Speed. Car: <b>${sp.D} ÷ ${sp.car} = ${round(sp.D/sp.car,2)} h</b>. Bike: <b>${sp.D} ÷ ${sp.bike} = ${round(sp.D/sp.bike,2)} h</b>.`}
+  else{const tt=round(sp.t,2);const cd=Math.min(sp.car*sp.t,sp.D),bd=Math.min(sp.bike*sp.t,sp.D);
+    note=`After <b>${tt} h</b>: car ${cd>=sp.D?'has finished':'has gone <b>'+sp.car+' × '+tt+' = '+round(cd,1)+' km</b>'}; bike ${bd>=sp.D?'has finished':'has gone <b>'+sp.bike+' × '+tt+' = '+round(bd,1)+' km</b>'}. Gap: <b>${round(Math.abs(cd-bd),1)} km</b>.`;}
+  $('#speedNote').innerHTML=note;drawTrack();drawGraph();}
+function tick(ts){if(!sp.run)return;const dt=Math.min(0.05,(ts-sp.last)/1000);sp.last=ts;sp.t+=dt*tMax()/6;
+  if(sp.t>=tMax()){sp.t=tMax();sp.run=false;$('#goBtn').textContent='Start race';}
+  speedUI();if(sp.run)requestAnimationFrame(tick);}
+$('#goBtn').onclick=()=>{if(sp.run){sp.run=false;$('#goBtn').textContent='Resume';return}
+  if(sp.t>=tMax())sp.t=0;sp.run=true;sp.last=performance.now();$('#goBtn').textContent='Pause';requestAnimationFrame(tick);};
+$('#resetBtn').onclick=()=>{sp.run=false;sp.t=0;$('#goBtn').textContent='Start race';speedUI();};
+$('#timeR').oninput=e=>{sp.run=false;$('#goBtn').textContent='Resume';sp.t=e.target.value/100;speedUI();};
+[['#carR','car'],['#bikeR','bike'],['#distR','D']].forEach(([id,k])=>$(id).oninput=e=>{sp[k]=+e.target.value;sp.t=Math.min(sp.t,tMax());speedUI();});
+const triMap={D:['D = S × T','Distance = Speed × Time'],S:['S = D ÷ T','Speed = Distance ÷ Time'],T:['T = D ÷ S','Time = Distance ÷ Speed']};
+$$('[data-tri]').forEach(el=>{const f=()=>{const k=el.dataset.tri;$('#triF').textContent=triMap[k][0];$('#triWhy').textContent=triMap[k][1];
+  $$('[data-tri]').forEach(o=>o.style.opacity=o===el?'.25':'1');};el.addEventListener('click',f);el.addEventListener('keydown',e=>{if(e.key==='Enter'||e.key===' '){e.preventDefault();f()}});});
+$('#kmh').oninput=e=>{const v=parseFloat(e.target.value);$('#ms').value=isNaN(v)?'':round(v*5/18,3)};
+$('#ms').oninput=e=>{const v=parseFloat(e.target.value);$('#kmh').value=isNaN(v)?'':round(v*18/5,3)};
+redrawers.speed=speedUI;
+
+/* ================= FRACTIONS ================= */
+const fr={a:1,b:2,c:2,d:3,mode:'compare',k:3,N:24};
+function barRow(y,n,d,col,W,x0,h,lbl,opts={}){let s='';const pw=W/d;
+  for(let i=0;i<d;i++){const fill=i<n?(opts.cols?opts.cols[i]:col):'var(--card)';
+    s+=`<rect x="${x0+i*pw}" y="${y}" width="${pw}" height="${h}" fill="${fill}" stroke="var(--ink)" stroke-width="${d>36?1:1.6}"/>`;}
+  s+=`<rect x="${x0}" y="${y}" width="${W}" height="${h}" fill="none" stroke="var(--ink)" stroke-width="2.5" rx="2"/>`;
+  if(lbl)s+=`<text x="${x0-10}" y="${y+h/2+5}" text-anchor="end" font-size="15">${lbl}</text>`;return s;}
+function pie(cx,cy,r,n,d,col){if(d===1)return `<circle cx="${cx}" cy="${cy}" r="${r}" fill="${n?col:'var(--card)'}" stroke="var(--ink)" stroke-width="2"/>`;
+  let s='';for(let i=0;i<d;i++){const a0=-Math.PI/2+2*Math.PI*i/d,a1=-Math.PI/2+2*Math.PI*(i+1)/d;
+    const p=a=>`${round(cx+r*Math.cos(a),2)} ${round(cy+r*Math.sin(a),2)}`;
+    s+=`<path d="M${cx} ${cy}L${p(a0)}A${r} ${r} 0 0 1 ${p(a1)}Z" fill="${i<n?col:'var(--card)'}" stroke="var(--ink)" stroke-width="1.6"/>`;}
+  return s+`<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="var(--ink)" stroke-width="2.5"/>`;}
+const lab=(n,d)=>`${n}/${d}`;
+function stepper(key,label){const v=fr[key];return `<div class="row"><button class="step" data-st="${key}" data-dv="-1" aria-label="${label} down">−</button><span class="num" id="v-${key}">${v}</span><button class="step" data-st="${key}" data-dv="1" aria-label="${label} up">+</button></div>`;}
+function fbox(nk,dk,name,col){return `<div class="fbox"><span class="lab2" style="color:${col}">${name}</span><div class="fstack">${stepper(nk,name+' top')}<hr>${stepper(dk,name+' bottom')}</div></div>`;}
+function renderPickers(){const two=fr.mode==='compare'||fr.mode==='add';
+  $('#fpick').innerHTML=fbox('a','b','First','var(--blue)')+(two?fbox('c','d','Second','var(--orange)'):'');
+  let ex='';if(fr.mode==='equiv')ex=`<div class="ctrl"><label for="kR">Cut each piece into</label><input id="kR" type="range" min="1" max="6" value="${fr.k}"><output id="kO">${fr.k}</output></div>`;
+  if(fr.mode==='of')ex=`<div class="ctrl"><label for="NR">Of how many sweets?</label><input id="NR" type="range" min="${fr.b}" max="${fr.b*8}" step="${fr.b}" value="${Math.max(fr.b,Math.round(fr.N/fr.b)*fr.b)}"><output id="NO"></output></div>`;
+  $('#fextra').innerHTML=ex;
+  $$('[data-st]').forEach(b=>b.onclick=()=>{const k=b.dataset.st,dv=+b.dataset.dv;
+    if(k==='b'||k==='d'){fr[k]=Math.min(12,Math.max(1,fr[k]+dv));const nk=k==='b'?'a':'c';fr[nk]=Math.min(fr[nk],fr[k]);}
+    else{const dk=k==='a'?'b':'d';fr[k]=Math.min(fr[dk],Math.max(0,fr[k]+dv));}
+    if(fr.mode==='of')renderPickers();else{$$('.num').forEach(el=>el.textContent=fr[el.id.slice(2)]);}renderFrac();});
+  const kR=$('#kR');if(kR)kR.oninput=e=>{fr.k=+e.target.value;$('#kO').textContent=fr.k;renderFrac();};
+  const NR=$('#NR');if(NR){fr.N=+NR.value;NR.oninput=e=>{fr.N=+e.target.value;renderFrac();};}}
+function renderFrac(){const {a,b,c,d}=fr;const W=300,x0=70,BH=34;let svg='',ex='',H=0,title='How it works';
+  if(fr.mode==='compare'){
+    svg+=barRow(10,a,b,'var(--blue)',W,x0,BH,lab(a,b));svg+=barRow(60,c,d,'var(--orange)',W,x0,BH,lab(c,d));
+    // number line
+    const ly=135;svg+=`<line x1="${x0}" y1="${ly}" x2="${x0+W}" y2="${ly}" stroke="var(--ink)" stroke-width="2"/>`;
+    [0,1].forEach(v=>svg+=`<line x1="${x0+W*v}" y1="${ly-7}" x2="${x0+W*v}" y2="${ly+7}" stroke="var(--ink)" stroke-width="2"/><text x="${x0+W*v}" y="${ly+24}" text-anchor="middle" font-size="13">${v}</text>`);
+    svg+=`<circle cx="${x0+W*a/b}" cy="${ly}" r="7" fill="var(--blue)"/><circle cx="${x0+W*c/d}" cy="${ly}" r="7" fill="var(--orange)" fill-opacity=".85"/>`;
+    svg+=`<text x="${x0-10}" y="${ly+5}" text-anchor="end" font-size="13">line</text>`;
+    H=170;const L=a*d,R=c*b;const sign=L>R?'>':L<R?'<':'=';
+    title='Which is bigger?';
+    ex=`<p style="font-size:1.4rem;margin:.2em 0">${frH(a,b)} <b class="mono">${sign}</b> ${frH(c,d)}</p>
+      <ol class="steps"><li>Cross-multiply: <b class="mono">${a} × ${d} = ${L}</b> and <b class="mono">${c} × ${b} = ${R}</b>.</li>
+      <li>${L===R?'They are equal, so the fractions are equivalent.':`${Math.max(L,R)} is bigger, so ${L>R?frH(a,b):frH(c,d)} is the bigger fraction.`}</li>
+      <li>Check with your eyes: the ${L>R?'blue':L<R?'orange':'two'} bar${L===R?'s are':' is'} ${L===R?'the same length':'longer'}.</li></ol>`;}
+  else if(fr.mode==='add'){const Lc=lcm(b,d),a2=a*Lc/b,c2=c*Lc/d,S=a2+c2;const [sn,sd]=simp(S,Lc);
+    svg+=barRow(10,a,b,'var(--blue)',W,x0,BH,lab(a,b));svg+=barRow(52,c,d,'var(--orange)',W,x0,BH,lab(c,d));
+    svg+=`<text x="${x0}" y="112" font-size="12" style="fill:var(--muted)">Cut both into ${Lc} equal pieces</text>`;
+    svg+=barRow(122,a2,Lc,'var(--blue)',W,x0,BH,lab(a2,Lc));svg+=barRow(164,c2,Lc,'var(--orange)',W,x0,BH,lab(c2,Lc));
+    svg+=`<text x="${x0}" y="224" font-size="12" style="fill:var(--muted)">Put the pieces together</text>`;
+    const cols=[];for(let i=0;i<2*Lc;i++)cols.push(i<a2?'var(--blue)':i<S?'var(--orange)':'var(--card)');
+    svg+=barRow(234,Math.min(S,Lc),Lc,'',W,x0,BH,S>Lc?'1':lab(S,Lc),{cols:cols.slice(0,Lc)});H=278;
+    if(S>Lc){svg+=barRow(276,S-Lc,Lc,'',W,x0,BH,lab(S-Lc,Lc),{cols:cols.slice(Lc)});H=320;}
+    title='Adding step by step';
+    ex=`<p style="font-size:1.3rem;margin:.2em 0">${frH(a,b)} + ${frH(c,d)} = ${frH(a2,Lc)} + ${frH(c2,Lc)} = ${frH(S,Lc)}${(sn!==S||sd!==Lc)?' = '+frH(sn,sd):''}${sn>sd&&sd>1?' = <span class="mono">'+Math.floor(sn/sd)+'</span>'+frH(sn%sd,sd):''}</p>
+      <ol class="steps"><li>You can only add pieces of the same size. The smallest number both ${b} and ${d} go into is <b class="mono">${Lc}</b> (the LCM).</li>
+      <li>${frH(a,b)} = ${frH(a2,Lc)} (×${Lc/b}) and ${frH(c,d)} = ${frH(c2,Lc)} (×${Lc/d}).</li>
+      <li>Add the tops: <b class="mono">${a2} + ${c2} = ${S}</b>. The bottom stays ${Lc}.</li>
+      ${(sn!==S)?`<li>Simplify: divide top and bottom by ${S/sn} to get ${frH(sn,sd)}.</li>`:''}</ol>`;}
+  else if(fr.mode==='equiv'){const k=fr.k;
+    svg+=barRow(10,a,b,'var(--blue)',W,x0,BH,lab(a,b));svg+=barRow(56,a*k,b*k,'var(--mint)',W,x0,BH,lab(a*k,b*k));
+    svg+=pie(x0+60,170,52,a,b,'var(--blue)')+pie(x0+W-60,170,52,a*k,b*k,'var(--mint)');
+    svg+=`<text x="${x0+W/2}" y="176" text-anchor="middle" font-size="26">=</text>`;H=232;title='Same amount, more pieces';
+    const [sn,sd]=simp(a,b);
+    ex=`<p style="font-size:1.4rem;margin:.2em 0">${frH(a,b)} = ${frH(a*k,b*k)}</p>
+      <ol class="steps"><li>Cutting every piece into ${k} makes <b>${k}×</b> as many pieces, and each one is ${k}× smaller.</li>
+      <li>So multiply top <i>and</i> bottom by ${k}: <b class="mono">${a}×${k} = ${a*k}</b>, <b class="mono">${b}×${k} = ${b*k}</b>.</li>
+      <li>The shaded length never changes. ${(sn!==a)?`Going the other way, ${frH(a,b)} simplifies to ${frH(sn,sd)}.`:`${frH(a,b)} is already in its simplest form.`}</li></ol>`;}
+  else {const N=fr.N,per=N/b,take=per*a;$('#NO')&&($('#NO').textContent=N);
+    const cols=Math.min(N,b<=6?b*2:b);// arrange dots in groups
+    const gW=W/b;let s='';for(let g=0;g<b;g++){const x=x0+g*gW;s+=`<rect x="${x+2}" y="10" width="${gW-4}" height="${Math.ceil(per/2)*18+16}" rx="8" fill="${g<a?'color-mix(in srgb,var(--blue) 18%,transparent)':'none'}" stroke="${g<a?'var(--blue)':'var(--line)'}" stroke-width="2"/>`;
+      for(let i=0;i<per;i++){const cx=x+gW/2+(i%2?8:-8)*(per>1?1:0),cy=26+Math.floor(i/2)*18;s+=`<circle cx="${cx}" cy="${cy}" r="6.5" fill="${g<a?'var(--blue)':'var(--muted)'}"/>`;}}
+    H=Math.ceil(per/2)*18+40;svg+=s+`<text x="${x0-10}" y="${H/2}" text-anchor="end" font-size="15">${N}</text>`;title='Share, then take';
+    ex=`<p style="font-size:1.4rem;margin:.2em 0">${frH(a,b)} of ${N} = <b class="mono">${take}</b></p>
+      <ol class="steps"><li>Share ${N} sweets into ${b} equal groups: <b class="mono">${N} ÷ ${b} = ${per}</b> in each.</li>
+      <li>Take ${a} of the groups: <b class="mono">${a} × ${per} = ${take}</b>.</li>
+      <li>Shortcut: divide by the bottom, multiply by the top.</li></ol>`;}
+  $('#fracViz').innerHTML=`<svg viewBox="0 0 ${x0+W+12} ${H}" role="img" aria-label="Fraction picture">${svg}</svg>`;
+  $('#fracExplain').innerHTML=ex;$('#fexTitle').textContent=title;}
+$$('[data-fmode]').forEach(b=>b.onclick=()=>{fr.mode=b.dataset.fmode;$$('[data-fmode]').forEach(o=>o.setAttribute('aria-pressed',o===b));
+  if(fr.mode==='of'&&fr.a===0)fr.a=1;renderPickers();renderFrac();});
+renderPickers();renderFrac();
+
+/* ================= 3D SHAPES ================= */
+const sub=(p,q)=>[p[0]-q[0],p[1]-q[1],p[2]-q[2]],cross=(u,v)=>[u[1]*v[2]-u[2]*v[1],u[2]*v[0]-u[0]*v[2],u[0]*v[1]-u[1]*v[0]],dot=(u,v)=>u[0]*v[0]+u[1]*v[1]+u[2]*v[2];
+const norm=u=>{const l=Math.hypot(...u)||1;return u.map(x=>x/l)};
+function prismG(n,r,h,rot,smooth){const v=[],f=[];for(let k=0;k<2;k++)for(let i=0;i<n;i++){const t=rot+2*Math.PI*i/n;v.push([r*Math.cos(t),k?h/2:-h/2,r*Math.sin(t)])}
+  f.push({i:[...Array(n).keys()],cap:1,hue:0});f.push({i:[...Array(n).keys()].map(i=>i+n),cap:1,hue:0});
+  for(let i=0;i<n;i++){const j=(i+1)%n;f.push({i:[i,j,j+n,i+n],side:smooth,hue:smooth?1:1+(i%5)})}return {v,f};}
+function pyrG(n,r,h,rot,smooth){const v=[];for(let i=0;i<n;i++){const t=rot+2*Math.PI*i/n;v.push([r*Math.cos(t),-h*0.4,r*Math.sin(t)])}v.push([0,h*0.6,0]);
+  const f=[{i:[...Array(n).keys()],cap:1,hue:0}];for(let i=0;i<n;i++)f.push({i:[i,(i+1)%n,n],side:smooth,hue:smooth?1:1+(i%5)});return {v,f};}
+function boxG(l,h,w){const v=[];for(const y of[-h/2,h/2])for(const [x,z] of [[-l/2,-w/2],[l/2,-w/2],[l/2,w/2],[-l/2,w/2]])v.push([x,y,z]);
+  const f=[[0,1,2,3],[4,5,6,7],[0,1,5,4],[1,2,6,5],[2,3,7,6],[3,0,4,7]].map((i,k)=>({i,hue:[0,0,1,2,1,2][k]}));return {v,f};}
+const SHAPES=[
+ {id:'cube',name:'Cube',desc:'6 identical square faces. A dice is a cube.',g:()=>boxG(1.3,1.3,1.3),net:{t:'box',l:1.3,h:1.3,w:1.3},views:['Square','Square','Square']},
+ {id:'cuboid',name:'Cuboid',desc:'6 rectangular faces in 3 matching pairs. Think of a brick or a cereal box.',g:()=>boxG(1.9,1,1.1),net:{t:'box',l:1.9,h:1,w:1.1},views:['Rectangle','Rectangle','Rectangle']},
+ {id:'tprism',name:'Triangular prism',desc:'2 triangles joined by 3 rectangles. Like a Toblerone box or a tent.',g:()=>prismG(3,0.9,1.5,Math.PI/2),net:{t:'prism',n:3,r:0.9,h:1.5},views:['Rectangle','Rectangle','Triangle']},
+ {id:'pprism',name:'Pentagonal prism',desc:'2 pentagons joined by 5 rectangles.',g:()=>prismG(5,0.9,1.3,Math.PI/2),net:{t:'prism',n:5,r:0.9,h:1.3},views:['Rectangle','Rectangle','Pentagon']},
+ {id:'hprism',name:'Hexagonal prism',desc:'2 hexagons joined by 6 rectangles. A pencil is close to one.',g:()=>prismG(6,0.9,1.3,0),net:{t:'prism',n:6,r:0.9,h:1.3},views:['Rectangle','Rectangle','Hexagon']},
+ {id:'tpyr',name:'Triangular pyramid',desc:'A triangle base and 3 triangles meeting at the top. Also called a tetrahedron.',g:()=>pyrG(3,1.05,1.2*Math.SQRT2*1.05/Math.sqrt(3),Math.PI/2),net:{t:'pyr',n:3,r:1.05,h:1.2*Math.SQRT2*1.05/Math.sqrt(3)},views:['Triangle','Triangle','Triangle']},
+ {id:'spyr',name:'Square pyramid',desc:'A square base with 4 triangles meeting at the apex. Like the pyramids in Egypt.',g:()=>pyrG(4,1,1.4,Math.PI/4),net:{t:'pyr',n:4,r:1,h:1.4},views:['Triangle','Triangle','Square with diagonals']},
+ {id:'cyl',name:'Cylinder',desc:'2 flat circles joined by one curved surface. A tin can.',curved:{F:'2 flat + 1 curved',V:0,E:2,note:'A cylinder has a curved surface, so it is not a polyhedron and Euler\'s formula does not apply. Its 2 edges are the circles where the curved surface meets the flat ones.'},g:()=>prismG(40,0.8,1.6,0,true),net:{t:'cyl',r:0.8,h:1.6},views:['Rectangle','Rectangle','Circle']},
+ {id:'cone',name:'Cone',desc:'1 flat circle and 1 curved surface rising to a point. An ice-cream cone.',curved:{F:'1 flat + 1 curved',V:1,E:1,note:'A cone has a curved surface, so it is not a polyhedron. Its 1 edge is the circle at the base and its 1 vertex is the tip (apex).'},g:()=>pyrG(40,0.85,1.7,0,true),net:{t:'cone',r:0.85,h:1.7},views:['Triangle','Triangle','Circle with centre point']}
+];
+SHAPES.forEach(S=>{const G=S.g();const C=G.v.reduce((a,p)=>[a[0]+p[0]/G.v.length,a[1]+p[1]/G.v.length,a[2]+p[2]/G.v.length],[0,0,0]);
+  G.f.forEach(f=>{const P=f.i.map(k=>G.v[k]);const fc=P.reduce((a,p)=>[a[0]+p[0]/P.length,a[1]+p[1]/P.length,a[2]+p[2]/P.length],[0,0,0]);
+    let n=norm(cross(sub(P[1],P[0]),sub(P[2],P[0])));if(dot(n,sub(fc,C))<0){f.i.reverse();n=n.map(x=>-x)}f.n=n;f.c=fc;});
+  const em=new Map();G.f.forEach((f,fi)=>f.i.forEach((a,k)=>{const b=f.i[(k+1)%f.i.length];const key=Math.min(a,b)+'-'+Math.max(a,b);
+    if(!em.has(key))em.set(key,{a:Math.min(a,b),b:Math.max(a,b),fs:[]});em.get(key).fs.push(fi)}));
+  G.e=[...em.values()].map(e=>({...e,real:!S.curved||e.fs.some(fi=>G.f[fi].cap)}));
+  G.vf=G.v.map((_,vi)=>G.f.map((f,fi)=>f.i.includes(vi)?fi:-1).filter(x=>x>=0));
+  S.G=G;if(!S.curved){S.F=G.f.length;S.V=G.v.length;S.E=G.e.length;}});
+const sh={cur:SHAPES[0],ax:0.45,ay:-0.6,spin:true,see:false,vnum:true,drag:null,anim:null,view:'iso'};
+const HUES=[212,28,160,340,48,268];
+function rotP(p){const ca=Math.cos(sh.ay),sa=Math.sin(sh.ay),cb=Math.cos(sh.ax),sb=Math.sin(sh.ax);
+  const x=p[0]*ca+p[2]*sa,z1=-p[0]*sa+p[2]*ca;return [x,p[1]*cb-z1*sb,p[1]*sb+z1*cb];}
+const LIGHT=norm([-0.35,0.6,0.75]);
+function drawShape(){const cv=$('#shapeCv');const {ctx,w,h}=setupCanvas(cv);ctx.clearRect(0,0,w,h);
+  const G=sh.cur.G,ink=tok('--ink'),muted=tok('--muted'),base=+tok('--shadeBase')||46;const sc=Math.min(w,h)*0.3,cx=w/2,cy=h/2+4;
+  const R=G.v.map(rotP),P=R.map(p=>[cx+p[0]*sc,cy-p[1]*sc]);
+  const fv=G.f.map(f=>rotP(f.n)[2]>1e-6);
+  const order=G.f.map((f,i)=>i).sort((i,j)=>{const zi=G.f[i].i.reduce((s,k)=>s+R[k][2],0)/G.f[i].i.length,zj=G.f[j].i.reduce((s,k)=>s+R[k][2],0)/G.f[j].i.length;return zi-zj});
+  const faceCol=(f,a)=>{const n=rotP(f.n);const l=Math.max(0,dot(n,LIGHT));const hue=HUES[f.hue%HUES.length];return `hsla(${hue},${f.cap&&sh.cur.curved?62:72}%,${base+l*26}%,${a})`};
+  for(const i of order){if(!sh.see&&!fv[i])continue;const f=G.f[i];ctx.beginPath();f.i.forEach((k,j)=>j?ctx.lineTo(...P[k]):ctx.moveTo(...P[k]));ctx.closePath();
+    const col=faceCol(f,sh.see?0.22:1);ctx.fillStyle=col;ctx.fill();if(!sh.see){ctx.strokeStyle=col;ctx.lineWidth=1;ctx.stroke();}}
+  // edges
+  ctx.lineCap='round';
+  for(const e of G.e){const vis=e.fs.map(fi=>fv[fi]);const front=vis.some(Boolean);
+    if(!e.real){if(!(vis[0]!==vis[1]))continue;} // silhouette of curved surface
+    if(!front&&!sh.see)continue;ctx.beginPath();ctx.moveTo(...P[e.a]);ctx.lineTo(...P[e.b]);
+    if(front){ctx.setLineDash([]);ctx.strokeStyle=ink;ctx.lineWidth=e.real?2.6:2;}else{ctx.setLineDash([6,6]);ctx.strokeStyle=muted;ctx.lineWidth=1.8;}ctx.stroke();}
+  ctx.setLineDash([]);
+  // vertices
+  const showV=sh.vnum&&!sh.cur.curved, cone=sh.cur.id==='cone';
+  if(showV||cone){const orange=tok('--orange');const list=cone?[G.v.length-1]:G.v.map((_,i)=>i);let num=0;
+    for(const vi of list){num++;const front=G.vf[vi].some(fi=>fv[fi]);if(!front&&!sh.see)continue;const [x,y]=P[vi];
+      ctx.beginPath();ctx.arc(x,y,6,0,7);if(front){ctx.fillStyle=orange;ctx.fill();}else{ctx.lineWidth=2;ctx.strokeStyle=orange;ctx.fillStyle=tok('--card');ctx.fill();ctx.stroke();}
+      if(showV){ctx.font='800 12px '+tok('--f-mono');ctx.fillStyle=front?ink:muted;const dx=x-cx,dy=y-cy,l=Math.hypot(dx,dy)||1;ctx.textAlign='center';ctx.fillText(num,x+dx/l*16,y+dy/l*16+4);}}}
+}
+function shapeInfo(){const S=sh.cur;$('#shapeName').textContent=S.name;$('#shapeDesc').textContent=S.desc;
+  if(S.curved){$('#cF').textContent=S.curved.F.split(' ')[0]==='2'?'2+1':'1+1';$('#cV').textContent=S.curved.V;$('#cE').textContent=S.curved.E;
+    $('#eulerBox').innerHTML='Curved solid: not a polyhedron';$('#eulerNote').textContent=S.curved.note+' Faces shown as flat + curved ('+S.curved.F+').';}
+  else{$('#cF').textContent=S.F;$('#cV').textContent=S.V;$('#cE').textContent=S.E;
+    $('#eulerBox').innerHTML=`F + V − E = ${S.F} + ${S.V} − ${S.E} = <span style="color:var(--mint)">${S.F+S.V-S.E}</span> ✓`;
+    $('#eulerNote').textContent="Euler's formula: for every polyhedron (a solid with only flat faces), F + V − E = 2. Turn on See-through and count the dashed edges too.";}
+  $('#netBox').innerHTML=netSVG(S.net);}
+function polyOnEdge(p1,p2,n,out){const s=Math.hypot(p2[0]-p1[0],p2[1]-p1[1]),ap=s/(2*Math.tan(Math.PI/n));const m=[(p1[0]+p2[0])/2,(p1[1]+p2[1])/2];
+  const c=[m[0]+out[0]*ap,m[1]+out[1]*ap];const a0=Math.atan2(p1[1]-c[1],p1[0]-c[0]),R=s/(2*Math.sin(Math.PI/n));
+  return [...Array(n).keys()].map(k=>[c[0]+R*Math.cos(a0+2*Math.PI*k/n),c[1]+R*Math.sin(a0+2*Math.PI*k/n)]);}
+function netSVG(N){const polys=[],extra=[];const col=i=>`hsl(${HUES[i%HUES.length]},70%,62%)`;
+  if(N.t==='box'){const {l,h,w}=N;let x=0;[l,w,l,w].forEach((wd,i)=>{polys.push({p:[[x,0],[x+wd,0],[x+wd,h],[x,h]],c:col(i%2?2:1)});x+=wd;});
+    polys.push({p:[[0,-w],[l,-w],[l,0],[0,0]],c:col(0)});polys.push({p:[[0,h],[l,h],[l,h+w],[0,h+w]],c:col(0)});}
+  else if(N.t==='prism'){const s=2*N.r*Math.sin(Math.PI/N.n),h=N.h;for(let i=0;i<N.n;i++)polys.push({p:[[i*s,0],[i*s+s,0],[i*s+s,h],[i*s,h]],c:col(1+i%5)});
+    const k=N.n>3?1:1;polys.push({p:polyOnEdge([k*s,0],[k*s+s,0],N.n,[0,-1]),c:col(0)});polys.push({p:polyOnEdge([k*s,h],[k*s+s,h],N.n,[0,1]),c:col(0)});}
+  else if(N.t==='pyr'){const n=N.n,r=N.r,ap=r*Math.cos(Math.PI/n),sl=Math.hypot(N.h,ap);const B=[...Array(n).keys()].map(i=>{const t=-Math.PI/2+Math.PI/n+2*Math.PI*i/n;return [r*Math.cos(t),r*Math.sin(t)]});
+    polys.push({p:B,c:col(0)});for(let i=0;i<n;i++){const p1=B[i],p2=B[(i+1)%n],m=[(p1[0]+p2[0])/2,(p1[1]+p2[1])/2],l=Math.hypot(...m);polys.push({p:[p1,p2,[m[0]+m[0]/l*sl,m[1]+m[1]/l*sl]],c:col(1+i)});}}
+  else if(N.t==='cyl'){const W=2*Math.PI*N.r;polys.push({p:[[0,0],[W,0],[W,N.h],[0,N.h]],c:col(1)});extra.push({circ:[W/2,-N.r,N.r]},{circ:[W/2,N.h+N.r,N.r]});}
+  else if(N.t==='cone'){const L=Math.hypot(N.r,N.h),th=2*Math.PI*N.r/L,a0=Math.PI/2-th/2,a1=Math.PI/2+th/2;extra.push({sector:[L,a0,a1,th]},{circ:[0,L+N.r,N.r]});}
+  // bounds
+  const pts=[];polys.forEach(p=>pts.push(...p.p));extra.forEach(e=>{if(e.circ){const[x,y,r]=e.circ;pts.push([x-r,y-r],[x+r,y+r])}if(e.sector){const L=e.sector[0];pts.push([0,0]);for(let a=e.sector[1];a<=e.sector[2]+1e-6;a+=(e.sector[2]-e.sector[1])/16)pts.push([L*Math.cos(a),L*Math.sin(a)])}});
+  const xs=pts.map(p=>p[0]),ys=pts.map(p=>p[1]);const pad=0.15,x0=Math.min(...xs)-pad,y0=Math.min(...ys)-pad,W=Math.max(...xs)-x0+pad,H=Math.max(...ys)-y0+pad;
+  let s=`<svg viewBox="${round(x0,3)} ${round(y0,3)} ${round(W,3)} ${round(H,3)}" role="img" aria-label="Net of the shape">`;
+  const sw=Math.max(W,H)/160;
+  polys.forEach(p=>s+=`<polygon points="${p.p.map(q=>round(q[0],3)+','+round(q[1],3)).join(' ')}" fill="${p.c}" stroke="var(--ink)" stroke-width="${sw}" stroke-linejoin="round"/>`);
+  extra.forEach(e=>{if(e.circ)s+=`<circle cx="${e.circ[0]}" cy="${e.circ[1]}" r="${e.circ[2]}" fill="${col(0)}" stroke="var(--ink)" stroke-width="${sw}"/>`;
+    if(e.sector){const[L,a0,a1,th]=e.sector;s+=`<path d="M0 0L${L*Math.cos(a0)} ${L*Math.sin(a0)}A${L} ${L} 0 ${th>Math.PI?1:0} 1 ${L*Math.cos(a1)} ${L*Math.sin(a1)}Z" fill="${col(1)}" stroke="var(--ink)" stroke-width="${sw}"/>`;}});
+  return s+'</svg>';}
+function setShape(S){sh.cur=S;$$('#shapeChips .chip').forEach(c=>c.setAttribute('aria-pressed',c.dataset.id===S.id));shapeInfo();drawShape();}
+$('#shapeChips').innerHTML=SHAPES.map(S=>`<button class="chip" data-id="${S.id}" aria-pressed="false">${S.name}</button>`).join('');
+$$('#shapeChips .chip').forEach(c=>c.onclick=()=>setShape(SHAPES.find(S=>S.id===c.dataset.id)));
+const VIEWS={iso:[0.45,-0.6,'3D view'],front:[0,0,'Front view'],side:[0,-Math.PI/2,'Side view'],top:[Math.PI/2,0,'Top view (from above)']};
+$$('[data-view]').forEach(b=>b.onclick=()=>{const [ax,ay,label]=VIEWS[b.dataset.view];sh.view=b.dataset.view;$('#viewBadge').textContent=label;
+  if(b.dataset.view!=='iso'){sh.spin=false;$('#tglSpin').checked=false;}
+  // shortest angle
+  const tau=2*Math.PI;let cur=((sh.ay%tau)+tau)%tau,tgt=((ay%tau)+tau)%tau;let d=tgt-cur;if(d>Math.PI)d-=tau;if(d<-Math.PI)d+=tau;
+  sh.anim={fx:sh.ax,fy:cur,tx:ax,ty:cur+d,t0:performance.now(),dur:matchMedia('(prefers-reduced-motion: reduce)').matches?1:600};sh.ay=cur;});
+$('#tglSee').onchange=e=>{sh.see=e.target.checked;drawShape()};$('#tglVert').onchange=e=>{sh.vnum=e.target.checked;drawShape()};
+$('#tglSpin').onchange=e=>{sh.spin=e.target.checked;if(sh.spin){sh.view='iso';$('#viewBadge').textContent='3D view'}};
+const cvS=$('#shapeCv');
+cvS.addEventListener('pointerdown',e=>{sh.drag=[e.clientX,e.clientY];sh.anim=null;cvS.setPointerCapture(e.pointerId);cvS.style.cursor='grabbing';});
+cvS.addEventListener('pointermove',e=>{if(!sh.drag)return;const dx=e.clientX-sh.drag[0],dy=e.clientY-sh.drag[1];sh.drag=[e.clientX,e.clientY];
+  sh.ay+=dx*0.01;sh.ax=Math.max(-Math.PI/2,Math.min(Math.PI/2,sh.ax+dy*0.01));if(sh.view!=='iso'){sh.view='iso';$('#viewBadge').textContent='3D view'}drawShape();});
+const endDrag=()=>{sh.drag=null;cvS.style.cursor='grab'};cvS.addEventListener('pointerup',endDrag);cvS.addEventListener('pointercancel',endDrag);
+let lastT=performance.now();
+function loop(ts){const dt=(ts-lastT)/1000;lastT=ts;const visible=!$('#sec-shapes').hidden;
+  if(visible){if(sh.anim){const k=Math.min(1,(ts-sh.anim.t0)/sh.anim.dur),e=k<.5?2*k*k:1-(-2*k+2)**2/2;sh.ax=sh.anim.fx+(sh.anim.tx-sh.anim.fx)*e;sh.ay=sh.anim.fy+(sh.anim.ty-sh.anim.fy)*e;if(k>=1)sh.anim=null;drawShape();}
+    else if(sh.spin&&!sh.drag&&!matchMedia('(prefers-reduced-motion: reduce)').matches){sh.ay+=dt*0.5;drawShape();}}
+  requestAnimationFrame(loop);}
+requestAnimationFrame(loop);
+redrawers.shapes=()=>{shapeInfo();drawShape()};
+setShape(SHAPES[0]);
+
+/* ================= QUIZ ENGINE ================= */
+function parseFrac(s){s=String(s).trim().replace(/\s+/g,' ');let m;
+  if((m=s.match(/^(-?\d+) (\d+)\/(\d+)$/)))return [(+m[1])*(+m[3])+(+m[2]),+m[3]];
+  if((m=s.match(/^(-?\d+)\s*\/\s*(\d+)$/)))return +m[2]?[+m[1],+m[2]]:null;
+  if((m=s.match(/^-?\d+$/)))return [+s,1];return null;}
+function makeQuiz(el,topic,title,gens){let q,sel=null;scores[topic]=scores[topic]||{right:0,tried:0};
+  el.innerHTML=`<div class="qhead"><div><div class="kicker">Practice</div><h2 style="margin:0">${title}</h2></div><span class="stars mono"><span class="qs"></span></span></div>
+   <div class="qtype"></div><div class="qtext"></div><div class="ans"></div><div class="fb" role="status"></div>
+   <div class="btns" style="margin-top:12px"><button class="hintB">Hint</button><button class="nextB">New question</button></div>`;
+  const upd=()=>{const s=scores[topic];el.querySelector('.qs').textContent=`${s.right} / ${s.tried} right`;};
+  const fb=(cls,html)=>{const f=el.querySelector('.fb');f.className='fb '+cls;f.innerHTML=html;};
+  function next(){q=pick(gens)();sel=null;el.querySelector('.qtype').textContent=q.type;el.querySelector('.qtext').innerHTML=q.text;q.done=false;
+    const A=el.querySelector('.ans');const f=el.querySelector('.fb');f.className='fb';f.innerHTML='';
+    if(q.kind==='mc'){A.innerHTML=q.options.map(o=>`<button class="mc">${o}</button>`).join('');
+      A.querySelectorAll('.mc').forEach(b=>b.onclick=()=>{A.querySelectorAll('.mc').forEach(x=>x.classList.toggle('sel',x===b));check(b.textContent)});}
+    else{A.innerHTML=`<input class="qin" id="qin-${topic}" inputmode="${q.kind==='frac'?'text':'decimal'}" placeholder="${q.kind==='frac'?'e.g. 5/6':'answer'}" aria-label="Your answer"> ${q.unit?`<span class="mono">${q.unit}</span>`:''}<button class="primary chk">Check</button>`;
+      const inp=A.querySelector('input');A.querySelector('.chk').onclick=()=>check(inp.value);inp.onkeydown=e=>{if(e.key==='Enter')check(inp.value)};}}
+  function check(v){if(String(v).trim()==='')return;let ok=false,msg='';
+    if(q.kind==='num'){const x=parseFloat(String(v).replace(/,/g,''));ok=!isNaN(x)&&Math.abs(x-q.answer)<1e-6+Math.abs(q.answer)*0.001;}
+    else if(q.kind==='mc')ok=v===q.answer;
+    else{const p=parseFrac(v);if(!p){fb('hint','Type a fraction like <b class="mono">3/4</b> or a mixed number like <b class="mono">1 1/2</b>.');return;}
+      ok=p[0]*q.answer[1]===q.answer[0]*p[1];if(ok&&q.simplest&&gcd(p[0],p[1])!==1){fb('hint','Right value! Now simplify it fully: divide top and bottom by '+gcd(p[0],p[1])+'.');return;}}
+    if(!q.done){scores[topic].tried++;if(ok)scores[topic].right++;q.done=true;saveScores();upd();}
+    fb(ok?'ok':'no',(ok?'<b>Correct!</b> ':'<b>Not quite.</b> ')+q.explain);}
+  el.querySelector('.nextB').onclick=next;el.querySelector('.hintB').onclick=()=>fb('hint','<b>Hint:</b> '+q.hint);
+  upd();next();}
+
+/* speed questions */
+const SPQ=[
+ ()=>{const s=pick([30,40,45,50,60,72,80,90]),t=pick([1.5,2,2.5,3,4]);return {type:'Find the distance',kind:'num',unit:'km',answer:s*t,
+   text:`A train travels at <b>${s} km/h</b> for <b>${t} hours</b>. How far does it go?`,hint:'Distance = Speed × Time.',explain:`Distance = ${s} × ${t} = <b class="mono">${s*t} km</b>.`}},
+ ()=>{const s=pick([40,50,60,75,80]),t=pick([2,3,4,5]),d=s*t;return {type:'Find the time',kind:'num',unit:'hours',answer:t,
+   text:`A bus covers <b>${d} km</b> at <b>${s} km/h</b>. How many hours does it take?`,hint:'Time = Distance ÷ Speed.',explain:`Time = ${d} ÷ ${s} = <b class="mono">${t} hours</b>.`}},
+ ()=>{const s=pick([12,15,18,24,45,55,65]),t=pick([2,3,4]),d=s*t;return {type:'Find the speed',kind:'num',unit:'km/h',answer:s,
+   text:`A cyclist rides <b>${d} km</b> in <b>${t} hours</b>. What is her average speed?`,hint:'Speed = Distance ÷ Time.',explain:`Speed = ${d} ÷ ${t} = <b class="mono">${s} km/h</b>.`}},
+ ()=>{const k=pick([36,54,72,90,108,18,45]),m=k*5/18;return {type:'Change units',kind:'num',unit:'m/s',answer:m,
+   text:`Change <b>${k} km/h</b> into metres per second.`,hint:'Multiply km/h by 5/18.',explain:`${k} × 5/18 = <b class="mono">${round(m,2)} m/s</b>.`}},
+ ()=>{const pairs=[];[30,36,48,60,72,90].forEach(s=>[10,15,20,30,40,45].forEach(mm=>{if(s*mm%60===0)pairs.push([s,mm])}));const [s,mm]=pick(pairs);
+   return {type:'Minutes, careful!',kind:'num',unit:'km',answer:s*mm/60,text:`A car drives at <b>${s} km/h</b> for <b>${mm} minutes</b>. How far does it travel?`,
+   hint:'Turn minutes into hours first: divide by 60.',explain:`${mm} min = ${mm}/60 h = ${round(mm/60,3)} h. Distance = ${s} × ${mm}/60 = <b class="mono">${s*mm/60} km</b>.`}},
+ ()=>{const a=pick([40,50,60]),b=pick([20,30]),d=pick([120,180,240]);const g=d/b-d/a;return {type:'Who wins and by how long?',kind:'num',unit:'hours',answer:g,
+   text:`Over <b>${d} km</b>, a car goes at ${a} km/h and a bike at ${b} km/h. How many hours earlier does the car finish?`,hint:'Work out each finish time (D ÷ S) and subtract.',
+   explain:`Car: ${d} ÷ ${a} = ${round(d/a,2)} h. Bike: ${d} ÷ ${b} = ${round(d/b,2)} h. Difference = <b class="mono">${round(g,2)} hours</b>.`}}
+];
+/* fraction questions */
+function rf(maxD=10){const d=rnd(2,maxD),n=rnd(1,d-1);return [n,d]}
+const FRQ=[
+ ()=>{let a,b;do{a=rf(9);b=rf(9)}while(a[0]*b[1]===b[0]*a[1]&&Math.random()<.7);const L=a[0]*b[1],R=b[0]*a[1];const s=L>R?'>':L<R?'<':'=';
+   return {type:'Compare',kind:'mc',options:['<','=','>'],answer:s,text:`Which sign goes in the gap?&nbsp; ${frH(...a)} <b class="mono">?</b> ${frH(...b)}`,
+   hint:'Cross-multiply: top-left × bottom-right vs top-right × bottom-left.',explain:`${a[0]}×${b[1]} = ${L} and ${b[0]}×${a[1]} = ${R}, so ${frH(...a)} ${s} ${frH(...b)}.`}},
+ ()=>{let a,b;do{a=rf(8);b=rf(8)}while(a[1]===b[1]);const Lc=lcm(a[1],b[1]),S=a[0]*Lc/a[1]+b[0]*Lc/b[1];const [n,d]=simp(S,Lc);
+   return {type:'Add',kind:'frac',answer:[n,d],text:`Work out ${frH(...a)} + ${frH(...b)}`,hint:`Make the bottoms the same first. Try ${Lc}.`,
+   explain:`= ${frH(a[0]*Lc/a[1],Lc)} + ${frH(b[0]*Lc/b[1],Lc)} = ${frH(S,Lc)}${(n!==S)?' = '+frH(n,d):''}.`}},
+ ()=>{let a,b;do{a=rf(8);b=rf(8)}while(a[1]===b[1]||a[0]*b[1]<=b[0]*a[1]);const Lc=lcm(a[1],b[1]),S=a[0]*Lc/a[1]-b[0]*Lc/b[1];const [n,d]=simp(S,Lc);
+   return {type:'Subtract',kind:'frac',answer:[n,d],text:`Work out ${frH(...a)} − ${frH(...b)}`,hint:`Same bottom first. Try ${Lc}.`,
+   explain:`= ${frH(a[0]*Lc/a[1],Lc)} − ${frH(b[0]*Lc/b[1],Lc)} = ${frH(S,Lc)}${(n!==S)?' = '+frH(n,d):''}.`}},
+ ()=>{const [n,d]=rf(9);const k=rnd(2,9),N=d*k;return {type:'Fraction of a number',kind:'num',answer:n*k,text:`What is ${frH(n,d)} of <b>${N}</b>?`,
+   hint:'Divide by the bottom number, then multiply by the top.',explain:`${N} ÷ ${d} = ${k}, then ${k} × ${n} = <b class="mono">${n*k}</b>.`}},
+ ()=>{let n,d;do{[n,d]=rf(9)}while(gcd(n,d)!==1);const g=rnd(2,6);return {type:'Simplify',kind:'frac',simplest:true,answer:[n,d],
+   text:`Write ${frH(n*g,d*g)} in its simplest form.`,hint:`Find a number that divides both ${n*g} and ${d*g}.`,explain:`Divide top and bottom by ${g}: ${frH(n,d)}.`}},
+ ()=>{const a=rf(7),b=rf(7);const [n,d]=simp(a[0]*b[0],a[1]*b[1]);return {type:'Multiply',kind:'frac',answer:[n,d],text:`Work out ${frH(...a)} × ${frH(...b)}`,
+   hint:'Multiply the tops together and the bottoms together.',explain:`${frH(a[0]+'×'+b[0],a[1]+'×'+b[1])} = ${frH(a[0]*b[0],a[1]*b[1])}${(n!==a[0]*b[0])?' = '+frH(n,d):''}.`}}
+];
+/* shape questions */
+const POLY=SHAPES.filter(S=>!S.curved);
+const EXTRA=[['an octahedron',8,6,12],['a dodecahedron',12,20,30],['an icosahedron',20,12,30],['an octagonal prism',10,16,24],['a hexagonal pyramid',7,7,12]];
+const SHQ=[
+ ()=>{const S=pick(POLY),k=pick(['F','V','E']);const word={F:'faces',V:'vertices (corners)',E:'edges'}[k];return {type:'Count',kind:'num',answer:S[k],
+   text:`How many <b>${word}</b> does a <b>${S.name.toLowerCase()}</b> have?`,hint:'Pick that shape above, turn on See-through and count, including the hidden ones.',
+   explain:`A ${S.name.toLowerCase()} has ${S.F} faces, ${S.V} vertices and ${S.E} edges.`}},
+ ()=>{const [nm,F,V,E]=pick(EXTRA.concat(POLY.map(S=>['a '+S.name.toLowerCase(),S.F,S.V,S.E])));return {type:"Euler's formula",kind:'num',answer:E,
+   text:`A polyhedron (${nm}) has <b>${F} faces</b> and <b>${V} vertices</b>. How many edges does it have?`,hint:'F + V − E = 2, so E = F + V − 2.',
+   explain:`E = ${F} + ${V} − 2 = <b class="mono">${E}</b>.`}},
+ ()=>{const [nm,F,V,E]=pick(EXTRA);return {type:"Euler's formula",kind:'num',answer:V,
+   text:`A polyhedron has <b>${F} faces</b> and <b>${E} edges</b>. How many vertices does it have?`,hint:'F + V − E = 2, so V = 2 + E − F.',explain:`V = 2 + ${E} − ${F} = <b class="mono">${V}</b> (${nm}).`}},
+ ()=>{const ok=Math.random()<.5;let F=rnd(5,12),V=rnd(5,12),E=ok?F+V-2:F+V-2+pick([-2,-1,1,3]);return {type:'Is it possible?',kind:'mc',options:['Yes','No'],answer:ok?'Yes':'No',
+   text:`Could a polyhedron have <b>${F} faces, ${V} vertices and ${E} edges</b>?`,hint:'Check whether F + V − E equals 2.',
+   explain:`${F} + ${V} − ${E} = ${F+V-E}. ${ok?'That is 2, so it passes Euler\'s test.':'That is not 2, so no polyhedron can have these numbers.'}`}},
+ ()=>{const S=pick(SHAPES),vi=rnd(0,2),vn=['front','side','top'][vi];const ans=S.views[vi];const all=[...new Set(SHAPES.flatMap(x=>x.views))];
+   const opts=[ans];while(opts.length<4){const o=pick(all);if(!opts.includes(o))opts.push(o)}opts.sort(()=>Math.random()-.5);
+   return {type:'Views',kind:'mc',options:opts,answer:ans,text:`A <b>${S.name.toLowerCase()}</b> stands on its base. What shape is its <b>${vn} view</b>?`,
+   hint:`Pick the ${S.name.toLowerCase()} above and press the ${vn[0].toUpperCase()+vn.slice(1)} button.`,explain:`From the ${vn}, a ${S.name.toLowerCase()} looks like a <b>${ans.toLowerCase()}</b>.`}}
+];
+makeQuiz($('#quiz-speed'),'speed','Speed, distance & time',SPQ);
+makeQuiz($('#quiz-fractions'),'fractions','Fractions',FRQ);
+makeQuiz($('#quiz-shapes'),'shapes','3D shapes',SHQ);
+
+/* ---------- theme & resize redraw ---------- */
+const redrawAll=()=>{const id=(location.hash||'#speed').slice(1);redrawers[id]&&redrawers[id]()};
+let rT;window.addEventListener('resize',()=>{clearTimeout(rT);rT=setTimeout(redrawAll,80)});
+try{matchMedia('(prefers-color-scheme: dark)').addEventListener('change',redrawAll)}catch(e){}
+new MutationObserver(redrawAll).observe(document.documentElement,{attributes:true,attributeFilter:['data-theme']});
+if(document.fonts&&document.fonts.ready)document.fonts.ready.then(redrawAll);
+route();speedUI();
+})();
+</script>
